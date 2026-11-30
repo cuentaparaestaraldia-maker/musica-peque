@@ -92,6 +92,7 @@ export const App: React.FC = () => {
 
   // Estado de modales y modo de juego
   const [activeGameTab, setActiveGameTab] = useState<ActiveGameTab>('songs');
+  const [simonAudioOnly, setSimonAudioOnly] = useState(false);
   const [isSongSelectorOpen, setIsSongSelectorOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMidiDiagOpen, setIsMidiDiagOpen] = useState(false);
@@ -585,20 +586,24 @@ export const App: React.FC = () => {
             <SimonAnimalsGame
               activeNotes={activeNotes}
               onExit={() => setActiveGameTab('songs')}
+              audioOnlyMode={simonAudioOnly}
+              onToggleAudioOnly={setSimonAudioOnly}
             />
           </div>
         )}
 
-        {/* Teclado de piano visual con pegatinas y nombres de notas (Siempre visible) */}
-        <div className="piano-stage-wrapper">
-          <VirtualPiano
-            settings={settings}
-            activeNotes={activeNotes}
-            targetNotes={targetNotes}
-            onNotePress={(midi) => handleUserNoteTrigger(midi, 0.8)}
-            onNoteRelease={(midi) => handleUserNoteRelease(midi)}
-          />
-        </div>
+        {/* Teclado de piano visual con pegatinas y nombres de notas (Oculto si El Eco está en modo Solo Sonido) */}
+        {!(activeGameTab === 'simon' && simonAudioOnly) && (
+          <div className="piano-stage-wrapper">
+            <VirtualPiano
+              settings={settings}
+              activeNotes={activeNotes}
+              targetNotes={targetNotes}
+              onNotePress={(midi) => handleUserNoteTrigger(midi, 0.8)}
+              onNoteRelease={(midi) => handleUserNoteRelease(midi)}
+            />
+          </div>
+        )}
       </main>
 
       {/* Pantalla de celebración infantil con confeti */}

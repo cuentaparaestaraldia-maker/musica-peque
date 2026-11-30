@@ -120,18 +120,102 @@ class PianoSynth {
     this.activeVoices.delete(midi);
   }
 
-  // Sonido de recompensa infantil brillante
+  // Sonido de acierto individual de paso (campanita aguda "Ding!" distinta del piano)
+  public playStepHitSound() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    [1318.5, 1760].forEach((freq, idx) => { // E6 -> A6
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const start = now + idx * 0.055;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.22, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.19);
+    });
+  }
+
+  // Sonido de recompensa infantil brillante al completar secuencia ("¡Ta-daaa!" con campanitas)
   public playSuccessChime() {
     if (this.isMuted) return;
     this.initContext();
     if (!this.ctx) return;
 
-    const notes = [60, 64, 67, 72]; // C4, E4, G4, C5 (Acorde mayor brillante)
-    notes.forEach((m, idx) => {
-      setTimeout(() => {
-        this.noteOn(m, 0.6);
-        setTimeout(() => this.noteOff(m), 400);
-      }, idx * 70);
+    const now = this.ctx.currentTime;
+    // Fanfarria luminosa con timbre de xilófono/campana aguda (C5 - E5 - G5 - C6 sostenido)
+    const fanfare = [
+      { freq: 523.25, delay: 0, dur: 0.18, vol: 0.3 },     // C5
+      { freq: 659.25, delay: 0.13, dur: 0.18, vol: 0.32 }, // E5
+      { freq: 783.99, delay: 0.26, dur: 0.18, vol: 0.35 }, // G5
+      { freq: 1046.5, delay: 0.40, dur: 0.65, vol: 0.42 }, // C6
+      { freq: 1318.5, delay: 0.40, dur: 0.65, vol: 0.22 }, // E6 armónico
+    ];
+
+    fanfare.forEach(({ freq, delay, dur, vol }) => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      const start = now + delay;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    });
+  }
+
+  // Sonido evidente de equivocación ("Oh-oh / Wah-wah" descendente, grave y con timbre distinto al piano)
+  public playErrorSound() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+
+    // Dos tonos descendentes bien separados y expresivos ("Oh... oh...")
+    const tones = [
+      { startFreq: 311.13, endFreq: 277.18, delay: 0, dur: 0.26 },    // Eb4 -> C#4
+      { startFreq: 233.08, endFreq: 164.81, delay: 0.30, dur: 0.50 }, // Bb3 -> E3 (slide hacia abajo)
+    ];
+
+    tones.forEach(({ startFreq, endFreq, delay, dur }) => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'sawtooth';
+      const start = now + delay;
+      osc.frequency.setValueAtTime(startFreq, start);
+      osc.frequency.linearRampToValueAtTime(endFreq, start + dur * 0.85);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(950, start);
+      filter.frequency.linearRampToValueAtTime(420, start + dur);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.38, start + 0.02);
+      gain.gain.setValueAtTime(0.34, start + dur * 0.6);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
     });
   }
 

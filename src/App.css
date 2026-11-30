@@ -1965,5 +1965,77 @@
   cursor: not-allowed;
 }
 
+/* Variante Solo Sonido (Entrenamiento Auditivo sin ver en El Eco) */
+.direction-pill.blind-pill-active {
+  background: linear-gradient(135deg, #7C3AED, #4F46E5);
+  border-color: #A78BFA;
+  color: #FFFFFF;
+  box-shadow: 0 0 14px rgba(124, 58, 237, 0.45);
+}
 
+.simon-blind-stage {
+  width: 100%;
+  max-width: 540px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95));
+  border: 2px dashed #475569;
+  border-radius: 24px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  transition: all 0.25s ease;
+}
 
+.simon-blind-stage.listening {
+  border-color: #F59E0B;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.2);
+}
+
+.simon-blind-stage.yourTurn {
+  border-color: #22C55E;
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.2);
+}
+
+.simon-blind-stage.success {
+  border-style: solid;
+  border-color: #10B981;
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.75), rgba(15, 23, 42, 0.95));
+  box-shadow: 0 0 30px rgba(16, 185, 129, 0.35);
+}
+
+.simon-blind-stage.tryAgain {
+  border-style: solid;
+  border-color: #E11D48;
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.75), rgba(15, 23, 42, 0.95));
+  box-shadow: 0 0 30px rgba(225, 29, 72, 0.35);
+}
+
+.blind-ear-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.blind-big-icon {
+  font-size: 48px;
+  line-height: 1;
+}
+
+.blind-stage-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: #F8FAFC;
+}
+
+.blind-stage-sub {
+  font-size: 13px;
+  color: #94A3B8;
+  max-width: 400px;
+}

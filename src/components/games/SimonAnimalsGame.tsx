@@ -2,24 +2,35 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ANIMAL_NOTES, type AnimalInfo } from '../../config/animalConfig';
 import { synth } from '../../audio/synth';
 import confetti from 'canvas-confetti';
-import { Sparkles, Trophy, RotateCcw, Volume2 } from 'lucide-react';
+import { Sparkles, Trophy, RotateCcw, Volume2, Eye, EyeOff, Ear } from 'lucide-react';
 
 type SimonPhase = 'listening' | 'yourTurn' | 'success' | 'tryAgain';
 
 interface SimonAnimalsGameProps {
   activeNotes: Set<number>;
   onExit: () => void;
+  audioOnlyMode?: boolean;
+  onToggleAudioOnly?: (val: boolean) => void;
 }
 
 export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
   activeNotes,
   onExit,
+  audioOnlyMode = false,
+  onToggleAudioOnly,
 }) => {
   const [sequence, setSequence] = useState<AnimalInfo[]>([]);
   const [userStep, setUserStep] = useState<number>(0);
   const [phase, setPhase] = useState<SimonPhase>('listening');
   const [activeHighlight, setActiveHighlight] = useState<AnimalInfo | null>(null);
   const [round, setRound] = useState(1);
+  const [localAudioOnly, setLocalAudioOnly] = useState<boolean>(audioOnlyMode);
+
+  const isBlindMode = onToggleAudioOnly ? audioOnlyMode : localAudioOnly;
+  const handleToggleBlindMode = (val: boolean) => {
+    setLocalAudioOnly(val);
+    onToggleAudioOnly?.(val);
+  };
 
   const timersRef = useRef<number[]>([]);
   const playingMidiRef = useRef<number | null>(null);
@@ -57,9 +68,9 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
     setUserStep(0);
     setActiveHighlight(null);
 
-    const stepIntervalMs = 1050; // Ritmo tranquilo y claro ("pa... pa... pa...")
-    const noteHoldMs = 650;      // Duración limpia de cada nota
-    const startDelayMs = 450;
+    const stepIntervalMs = 1100; // Ritmo tranquilo y claro ("pa... pa... pa...")
+    const noteHoldMs = 680;      // Duración limpia de cada nota
+    const startDelayMs = 500;
 
     seq.forEach((animal, index) => {
       const noteStart = startDelayMs + index * stepIntervalMs;
@@ -123,7 +134,7 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
     const expectedAnimal = sequence[userStep];
     const touchedAnimal = ANIMAL_NOTES.find(a => a.noteClass === noteClass) || null;
 
-    if (touchedAnimal) {
+    if (touchedAnimal && !isBlindMode) {
       setActiveHighlight(touchedAnimal);
       scheduleTimer(() => {
         setActiveHighlight(curr => (curr?.name === touchedAnimal.name ? null : curr));
@@ -134,35 +145,48 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
       const nextStep = userStep + 1;
       setUserStep(nextStep);
 
-      if (nextStep === sequence.length) {
+      if (nextStep < sequence.length) {
+        // Acertó una nota intermedia de la secuencia: toque de campanita breve tras sonar su nota
+        scheduleTimer(() => {
+          synth.playStepHitSound();
+        }, 160);
+      } else {
         // ¡Completó toda la secuencia de la ronda!
         setPhase('success');
         confetti({
-          particleCount: 30,
-          spread: 65,
+          particleCount: 35,
+          spread: 70,
           origin: { y: 0.6 },
         });
 
+        // Dejar que se oiga la nota que acaba de tocar (420ms) y luego lanzar la fanfarria clara de victoria
         scheduleTimer(() => {
           synth.playSuccessChime();
-        }, 250);
+        }, 420);
 
+        // Pausa clara tras la fanfarria antes de empezar la siguiente ronda
         scheduleTimer(() => {
           const nextRound = round + 1;
           setRound(nextRound);
           const nextSeq = [...sequence, getRandomAnimal(nextRound)];
           setSequence(nextSeq);
           playSequence(nextSeq);
-        }, 1600);
+        }, 2400);
       }
     } else {
-      // Nota distinta: repetir la misma secuencia despacio sin frustración
+      // Nota equivocada: dejar una breve pausa para que oiga su tecla, sonar el "Oh-oh" grave y evidente,
+      // y esperar un silencio claro antes de repetir la secuencia de nuevo.
       setPhase('tryAgain');
+
+      scheduleTimer(() => {
+        synth.playErrorSound();
+      }, 280);
+
       scheduleTimer(() => {
         playSequence(sequence);
-      }, 1300);
+      }, 2350);
     }
-  }, [activeNotes, phase, sequence, userStep, round, getRandomAnimal, playSequence, scheduleTimer]);
+  }, [activeNotes, phase, sequence, userStep, round, isBlindMode, getRandomAnimal, playSequence, scheduleTimer]);
 
   return (
     <div className="mini-game-container simon-game">
@@ -171,6 +195,27 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
         <button type="button" className="exit-game-btn" onClick={onExit}>
           ⬅ Volver al Escenario
         </button>
+
+        {/* Selector de variante: Con Vista vs Solo Sonido (100% Auditivo) */}
+        <div className="train-direction-controls">
+          <button
+            type="button"
+            className={`direction-pill ${!isBlindMode ? 'active' : ''}`}
+            onClick={() => handleToggleBlindMode(false)}
+          >
+            <Eye size={14} style={{ display: 'inline', marginRight: 5, verticalAlign: 'text-bottom' }} />
+            Con Ayuda Visual
+          </button>
+          <button
+            type="button"
+            className={`direction-pill ${isBlindMode ? 'active blind-pill-active' : ''}`}
+            onClick={() => handleToggleBlindMode(true)}
+          >
+            <EyeOff size={14} style={{ display: 'inline', marginRight: 5, verticalAlign: 'text-bottom' }} />
+            🎧 Solo Sonido (Sin Ver)
+          </button>
+        </div>
+
         <div className="game-badge-score">
           <Trophy size={20} className="text-yellow-400" />
           <span>Ronda {round} ({sequence.length} {sequence.length === 1 ? 'Nota' : 'Notas'})</span>
@@ -178,8 +223,14 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
       </div>
 
       <div className="simon-scene-title">
-        <h2>🎯 El Eco de los Animalitos</h2>
-        <p>Escucha las notas despacio y repítelas en tu Casio</p>
+        <h2>
+          {isBlindMode ? '🎧 El Eco Misterioso (Solo Oído)' : '🎯 El Eco de los Animalitos'}
+        </h2>
+        <p>
+          {isBlindMode
+            ? 'Pantalla oculta: cierra los ojos o escucha sólo con las orejas y repite en tu piano'
+            : 'Escucha las notas despacio y repítelas en tu Casio'}
+        </p>
       </div>
 
       {/* Indicador de turno */}
@@ -203,16 +254,32 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
         )}
         {phase === 'tryAgain' && (
           <div className="turn-badge try-again">
-            <span>🎶 ¡Casi! Vamos a escucharla otra vez</span>
+            <span>❌ ¡Oh-oh! Nota equivocada... ¡Escucha otra vez!</span>
           </div>
         )}
       </div>
 
-      {/* Progreso visual de pasos en la ronda */}
+      {/* Progreso de pasos en la ronda (en modo Solo Sonido no revela colores ni animales hasta completar) */}
       <div className="simon-steps-bar">
         {sequence.map((animal, idx) => {
           const isDone = phase === 'success' || idx < userStep;
           const isCurrent = phase === 'yourTurn' && idx === userStep;
+
+          if (isBlindMode && phase !== 'success') {
+            return (
+              <div
+                key={`${idx}-blind`}
+                className={`simon-step-dot ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}`}
+                style={{
+                  borderColor: isDone ? '#10B981' : isCurrent ? '#FACC15' : '#475569',
+                  backgroundColor: isDone ? '#10B981' : 'rgba(15, 23, 42, 0.7)',
+                }}
+              >
+                {isDone ? '✓' : idx + 1}
+              </div>
+            );
+          }
+
           return (
             <div
               key={`${idx}-${animal.name}`}
@@ -228,28 +295,53 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
         })}
       </div>
 
-      {/* Panel de tarjetas de animales */}
-      <div className="simon-animals-grid">
-        {ANIMAL_NOTES.map(animal => {
-          const isHighlighted = activeHighlight?.name === animal.name;
+      {/* Contenido central: Tarjetas visuales o Cortina Auditiva "Solo Sonido" */}
+      {isBlindMode ? (
+        <div className={`simon-blind-stage ${phase}`}>
+          <div className="blind-ear-circle">
+            {phase === 'listening' && <Ear size={54} className="text-amber-400 animate-pulse" />}
+            {phase === 'yourTurn' && <Ear size={54} className="text-emerald-400" />}
+            {phase === 'success' && <span className="blind-big-icon">🌟</span>}
+            {phase === 'tryAgain' && <span className="blind-big-icon">🙈</span>}
+          </div>
+          <h3 className="blind-stage-title">
+            {phase === 'listening' && 'Sonando secuencia secreta...'}
+            {phase === 'yourTurn' && '¡Adivina con tus orejas qué notas sonaron!'}
+            {phase === 'success' && (
+              <>
+                ¡Lo lograste de oído! Era:{' '}
+                {sequence.map(a => `${a.emoji} ${a.solfege}`).join(' → ')}
+              </>
+            )}
+            {phase === 'tryAgain' && '¡Ups! Esa no era... Prepárate para escuchar de nuevo'}
+          </h3>
+          <p className="blind-stage-sub">
+            Las tarjetas y el teclado están ocultos para entrenar tu oído musical sin mirar la pantalla.
+          </p>
+        </div>
+      ) : (
+        <div className="simon-animals-grid">
+          {ANIMAL_NOTES.map(animal => {
+            const isHighlighted = activeHighlight?.name === animal.name;
 
-          return (
-            <div
-              key={animal.name}
-              className={`simon-card ${isHighlighted ? 'highlighted' : ''}`}
-              style={{
-                borderColor: animal.color,
-                '--animal-color': animal.color,
-              } as React.CSSProperties}
-            >
-              <div className="simon-card-emoji">{animal.emoji}</div>
-              <div className="simon-card-name" style={{ color: animal.color }}>{animal.name}</div>
-              <div className="simon-card-note">{animal.letter} • {animal.solfege}</div>
-              <div className="simon-card-dot" style={{ backgroundColor: animal.color }} />
-            </div>
-          );
-        })}
-      </div>
+            return (
+              <div
+                key={animal.name}
+                className={`simon-card ${isHighlighted ? 'highlighted' : ''}`}
+                style={{
+                  borderColor: animal.color,
+                  '--animal-color': animal.color,
+                } as React.CSSProperties}
+              >
+                <div className="simon-card-emoji">{animal.emoji}</div>
+                <div className="simon-card-name" style={{ color: animal.color }}>{animal.name}</div>
+                <div className="simon-card-note">{animal.letter} • {animal.solfege}</div>
+                <div className="simon-card-dot" style={{ backgroundColor: animal.color }} />
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Botones de acción */}
       <div className="simon-actions-bar">
@@ -257,7 +349,7 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
           type="button"
           className="repeat-seq-btn"
           onClick={() => playSequence(sequence)}
-          disabled={phase === 'listening' || phase === 'success'}
+          disabled={phase === 'listening' || phase === 'success' || phase === 'tryAgain'}
         >
           <Volume2 size={18} />
           <span>Volver a escuchar</span>
@@ -274,3 +366,4 @@ export const SimonAnimalsGame: React.FC<SimonAnimalsGameProps> = ({
     </div>
   );
 };
+
