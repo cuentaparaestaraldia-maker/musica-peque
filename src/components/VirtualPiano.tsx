@@ -3,10 +3,17 @@ import type { AppSettings } from '../types/music';
 import { getNoteDetails } from '../config/musicConfig';
 import { getAnimalForMidi, getBlackKeyInfo } from '../config/animalConfig';
 
+export interface FingerBadgeInfo {
+  finger: 1 | 2 | 3 | 4 | 5;
+  hand: 'left' | 'right';
+  isThumbUnder?: boolean;
+}
+
 interface VirtualPianoProps {
   settings: AppSettings;
   activeNotes: Set<number>;       // Notas activas que están siendo tocadas por el usuario
   targetNotes?: Set<number>;      // Notas que el niño debe tocar ahora mismo (modo espera)
+  targetFingerBadges?: Map<number, FingerBadgeInfo>; // Número de dedo sobre la tecla objetivo
   onNotePress?: (midi: number) => void;
   onNoteRelease?: (midi: number) => void;
 }
@@ -15,6 +22,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
   settings,
   activeNotes,
   targetNotes = new Set(),
+  targetFingerBadges,
   onNotePress,
   onNoteRelease,
 }) => {
@@ -38,6 +46,7 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
             const isTarget = targetNotes.has(k.midi);
             const color = noteColors[k.noteClass] || '#CBD5E1';
             const animal = getAnimalForMidi(k.midi);
+            const fingerBadge = targetFingerBadges?.get(k.midi);
 
             return (
               <button
@@ -61,6 +70,20 @@ export const VirtualPiano: React.FC<VirtualPianoProps> = ({
               >
                 {/* Resplandor al tocar */}
                 {isActive && <div className="key-active-glow" style={{ backgroundColor: color }} />}
+
+                {/* Medalla flotante del número de dedo cuando está en El Gimnasio de los Deditos */}
+                {fingerBadge && (
+                  <div
+                    className={`key-finger-badge ${fingerBadge.hand === 'left' ? 'left-hand' : 'right-hand'} ${fingerBadge.isThumbUnder ? 'thumb-tunnel' : ''}`}
+                  >
+                    <span className="key-finger-num">
+                      {fingerBadge.isThumbUnder ? '🌉 ' : ''}Dedo {fingerBadge.finger}
+                    </span>
+                    <span className="key-finger-hand">
+                      {fingerBadge.hand === 'left' ? '🤚 Izq' : '✋ Der'}
+                    </span>
+                  </div>
+                )}
 
                 {/* Pegatina idéntica a la plantilla física */}
                 <div

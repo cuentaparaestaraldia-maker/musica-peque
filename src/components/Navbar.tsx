@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Song, MidiDeviceInfo, AppSettings } from '../types/music';
 import { Play, Pause, RotateCcw, Settings, Maximize, Minimize, Music2, Volume2, Square } from 'lucide-react';
 
-export type ActiveGameTab = 'songs' | 'find-animal' | 'train' | 'simon';
+export type ActiveGameTab = 'songs' | 'find-animal' | 'train' | 'simon' | 'fingers';
 
 interface NavbarProps {
   currentSong: Song;
@@ -96,6 +96,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span className="tab-icon">🎯</span>
           <span className="tab-text">El Eco</span>
         </button>
+        <button
+          type="button"
+          className={`game-nav-tab ${activeGameTab === 'fingers' ? 'active' : ''}`}
+          onClick={() => onChangeGameTab('fingers')}
+        >
+          <span className="tab-icon">🖐️</span>
+          <span className="tab-text">Los Deditos</span>
+        </button>
       </div>
 
       {/* Si estamos en modo canciones, mostrar botón de canción y controles */}
@@ -151,6 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {activeGameTab === 'find-animal' && 'Modo: ¿Dónde vive el Animalito?'}
             {activeGameTab === 'train' && 'Modo: El Tren de las Escalas (Do-Re-Mi...)'}
             {activeGameTab === 'simon' && 'Modo: El Eco de los Animales (Memoria)'}
+            {activeGameTab === 'fingers' && 'Modo: El Gimnasio de los Deditos (Dedos 1-2-3-4-5 y Túnel)'}
           </span>
         </div>
       )}

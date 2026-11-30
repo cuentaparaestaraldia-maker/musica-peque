@@ -8,7 +8,7 @@ import './App.css';
 
 import { Navbar, type ActiveGameTab } from './components/Navbar';
 import { PianoHeroCanvas } from './components/PianoHeroCanvas';
-import { VirtualPiano } from './components/VirtualPiano';
+import { VirtualPiano, type FingerBadgeInfo } from './components/VirtualPiano';
 import { StaffView } from './components/StaffView';
 import { SongSelector } from './components/SongSelector';
 import { SettingsModal } from './components/SettingsModal';
@@ -17,6 +17,7 @@ import { MidiDiagnosticModal } from './components/MidiDiagnosticModal';
 import { FindAnimalGame } from './components/games/FindAnimalGame';
 import { AnimalTrainGame } from './components/games/AnimalTrainGame';
 import { SimonAnimalsGame } from './components/games/SimonAnimalsGame';
+import { FingerGymGame } from './components/games/FingerGymGame';
 import { RefreshCw } from 'lucide-react';
 
 const SETTINGS_STORAGE_KEY = 'musica_peque_settings_v1';
@@ -93,6 +94,8 @@ export const App: React.FC = () => {
   // Estado de modales y modo de juego
   const [activeGameTab, setActiveGameTab] = useState<ActiveGameTab>('songs');
   const [simonAudioOnly, setSimonAudioOnly] = useState(false);
+  const [fingerGymTargets, setFingerGymTargets] = useState<Set<number>>(new Set());
+  const [fingerGymBadges, setFingerGymBadges] = useState<Map<number, FingerBadgeInfo>>(new Map());
   const [isSongSelectorOpen, setIsSongSelectorOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMidiDiagOpen, setIsMidiDiagOpen] = useState(false);
@@ -592,13 +595,28 @@ export const App: React.FC = () => {
           </div>
         )}
 
+        {/* Minijuego 4: El Gimnasio de los Deditos (Dedos 1-5 y Pase del Pulgar) */}
+        {activeGameTab === 'fingers' && (
+          <div className="mini-game-stage-wrapper">
+            <FingerGymGame
+              activeNotes={activeNotes}
+              onExit={() => setActiveGameTab('songs')}
+              onTargetChange={(targets, badges) => {
+                setFingerGymTargets(targets);
+                setFingerGymBadges(badges);
+              }}
+            />
+          </div>
+        )}
+
         {/* Teclado de piano visual con pegatinas y nombres de notas (Oculto si El Eco está en modo Solo Sonido) */}
         {!(activeGameTab === 'simon' && simonAudioOnly) && (
           <div className="piano-stage-wrapper">
             <VirtualPiano
               settings={settings}
               activeNotes={activeNotes}
-              targetNotes={targetNotes}
+              targetNotes={activeGameTab === 'fingers' ? fingerGymTargets : targetNotes}
+              targetFingerBadges={activeGameTab === 'fingers' ? fingerGymBadges : undefined}
               onNotePress={(midi) => handleUserNoteTrigger(midi, 0.8)}
               onNoteRelease={(midi) => handleUserNoteRelease(midi)}
             />
